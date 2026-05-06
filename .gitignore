@@ -1,0 +1,5 @@
+devices.db
+__pycache__/
+*.pyc
+.ruff_cache/
+.sisyphus/

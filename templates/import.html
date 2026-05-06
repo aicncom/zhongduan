@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}导入Excel - 办公终端管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-upload"></i> 导入Excel</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            <strong>导入说明：</strong>
+            <ul class="mb-0 mt-2">
+                <li>Excel文件第一行为表头，请确保包含：IP地址、MAC地址、设备名称、设备类型、部门、使用人、位置、备注</li>
+                <li>IP地址为必填项，且不能与现有设备重复</li>
+                <li>导入时如果遇到重复IP，将自动跳过该条记录</li>
+                <li>建议先下载模板，按模板格式整理数据后再导入</li>
+            </ul>
+        </div>
+        
+        <form method="POST" enctype="multipart/form-data" class="mt-4">
+            <div class="mb-3">
+                <label class="form-label">选择Excel文件</label>
+                <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-upload"></i> 开始导入
+                </button>
+                <a href="{{ url_for('download_template') }}" class="btn btn-success">
+                    <i class="bi bi-file-earmark-arrow-down"></i> 下载模板
+                </a>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}设备列表 - 办公终端管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> 设备列表</h5>
+        <button class="btn btn-primary btn-sm" onclick="showAddRow()">
+            <i class="bi bi-plus-circle"></i> 添加设备
+        </button>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 mb-4">
+            <input type="hidden" name="sort_by" value="{{ sort_by }}">
+            <input type="hidden" name="sort_order" value="{{ sort_order }}">
+            <div class="col-md-3">
+                <select name="search_type" class="form-select">
+                    <option value="">全部</option>
+                    <option value="ip" {% if search_type == 'ip' %}selected{% endif %}>IP地址</option>
+                    <option value="department" {% if search_type == 'department' %}selected{% endif %}>部门</option>
+                    <option value="type" {% if search_type == 'type' %}selected{% endif %}>设备类型</option>
+                    <option value="username" {% if search_type == 'username' %}selected{% endif %}>负责人</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <input type="text" name="search" class="form-control" placeholder="搜索..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> 搜索
+                </button>
+            </div>
+        </form>
+
+        <div class="table-container">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th><a href="?sort_by=id&sort_order={% if sort_by=='id' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">ID {% if sort_by=='id' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th><a href="?sort_by=ip&sort_order={% if sort_by=='ip' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">IP地址 {% if sort_by=='ip' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th><a href="?sort_by=mac&sort_order={% if sort_by=='mac' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">MAC {% if sort_by=='mac' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th><a href="?sort_by=department&sort_order={% if sort_by=='department' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">部门 {% if sort_by=='department' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th><a href="?sort_by=username&sort_order={% if sort_by=='username' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">使用人 {% if sort_by=='username' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th><a href="?sort_by=type&sort_order={% if sort_by=='type' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">类型 {% if sort_by=='type' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th>备注</th>
+                        <th><a href="?sort_by=position&sort_order={% if sort_by=='position' and sort_order=='asc' %}desc{% else %}asc{% endif %}&search={{ search_query }}&search_type={{ search_type }}" class="text-white text-decoration-none text-white-hover">位置 {% if sort_by=='position' %}<span class="text-warning">{% if sort_order=='asc' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr>
+                        <td>{{ device.id }}</td>
+                        <td><strong>{{ device.ip }}</strong></td>
+                        <td>{{ device.mac or '-' }}</td>
+                        <td>{{ device.department or '-' }}</td>
+                        <td>{{ device.username or '-' }}</td>
+                        <td>{{ device.type or '-' }}</td>
+                        <td>{{ device.remark or '-' }}</td>
+                        <td>{{ device.position or '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('ping_device', id=device.id) }}" class="btn btn-info btn-sm" title="检测在线状态">
+                                <i class="bi bi-wifi"></i>
+                            </a>
+                            <button class="btn btn-warning btn-sm" onclick="openEditModal({{ device.id }}, '{{ device.ip }}', '{{ device.mac or '' }}', '{{ device.type or '' }}', '{{ device.department or '' }}', '{{ device.username or '' }}', '{{ device.remark or '' }}', '{{ device.position or '' }}')" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete({{ device.id }}, '{{ device.name or device.ip }}')" title="删除">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-1"></i>
+                            <p class="mt-2">暂无设备数据</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr id="addRow" style="display: none; background-color: #e8f4ff;">
+                        <td>新增</td>
+                        <td><input type="text" class="form-control form-control-sm" id="newIp" placeholder="必填" required pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newMac" placeholder="MAC"></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newDepartment" placeholder="部门" list="deptList"></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newUsername" placeholder="必填" list="userList" required></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newType" placeholder="类型" list="typeList"></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newRemark" placeholder="备注"></td>
+                        <td><input type="text" class="form-control form-control-sm" id="newPosition" placeholder="位置"></td>
+                        <td>
+                            <button class="btn btn-success btn-sm" onclick="saveNewDevice()" title="保存">
+                                <i class="bi bi-check"></i>
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="cancelAddRow()" title="取消">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 数据列表用于自动补全 -->
+<datalist id="deptList">
+    {% for dept in departments %}
+    <option value="{{ dept }}">
+    {% endfor %}
+</datalist>
+<datalist id="typeList">
+    {% for t in types %}
+    <option value="{{ t }}">
+    {% endfor %}
+</datalist>
+<datalist id="userList">
+    {% for user in usernames %}
+    <option value="{{ user }}">
+    {% endfor %}
+</datalist>
+
+<!-- 编辑设备Modal -->
+<div class="modal fade" id="editDeviceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> 编辑设备</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editDeviceForm">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">IP地址 <span class="text-danger">*</span></label>
+                            <input type="text" name="ip" id="editIp" class="form-control" required pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">MAC地址</label>
+                            <input type="text" name="mac" id="editMac" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">部门</label>
+                            <input type="text" name="department" id="editDepartment" class="form-control" list="deptList">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">使用人/负责人</label>
+                            <input type="text" name="username" id="editUsername" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">设备类型</label>
+                            <input type="text" name="type" id="editType" class="form-control" list="typeList">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">备注</label>
+                            <input type="text" name="remark" id="editRemark" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">位置</label>
+                            <input type="text" name="position" id="editPosition" class="form-control">
+                        </div>
+                        <input type="hidden" name="name" id="editName" value="">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-warning">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                确定要删除设备 "<strong id="deleteDeviceName"></strong>" 吗？
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form id="deleteForm" method="POST">
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAddRow() {
+    document.getElementById('addRow').style.display = 'table-row';
+    document.getElementById('newIp').focus();
+}
+
+function cancelAddRow() {
+    document.getElementById('addRow').style.display = 'none';
+    document.getElementById('newIp').value = '';
+    document.getElementById('newMac').value = '';
+    document.getElementById('newDepartment').value = '';
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newType').value = '';
+    document.getElementById('newRemark').value = '';
+    document.getElementById('newPosition').value = '';
+}
+
+function saveNewDevice() {
+    var ip = document.getElementById('newIp').value.trim();
+    var username = document.getElementById('newUsername').value.trim();
+    
+    if (!ip) {
+        alert('请输入IP地址');
+        return;
+    }
+    if (!username) {
+        alert('请输入使用人');
+        return;
+    }
+    
+    var formData = new FormData();
+    formData.append('ip', ip);
+    formData.append('mac', document.getElementById('newMac').value);
+    formData.append('department', document.getElementById('newDepartment').value);
+    formData.append('username', username);
+    formData.append('type', document.getElementById('newType').value);
+    formData.append('remark', document.getElementById('newRemark').value);
+    formData.append('position', document.getElementById('newPosition').value);
+    
+    fetch('/device/add', {
+        method: 'POST',
+        body: formData
+    }).then(function(response) {
+        return response.json();
+    }).then(function(data) {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || '添加失败');
+        }
+    }).catch(function(err) {
+        alert('添加失败: ' + err);
+    });
+}
+
+function confirmDelete(id, name) {
+    document.getElementById('deleteDeviceName').textContent = name;
+    document.getElementById('deleteForm').action = '/device/delete/' + id;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function openEditModal(id, ip, mac, type, department, username, remark, position) {
+    document.getElementById('editIp').value = ip;
+    document.getElementById('editMac').value = mac;
+    document.getElementById('editType').value = type;
+    document.getElementById('editDepartment').value = department;
+    document.getElementById('editUsername').value = username;
+    document.getElementById('editRemark').value = remark;
+    document.getElementById('editPosition').value = position;
+    document.getElementById('editDeviceForm').action = '/device/edit/' + id;
+    new bootstrap.Modal(document.getElementById('editDeviceModal')).show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Edit device form
+    document.getElementById('editDeviceForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var form = this;
+        var submitBtn = form.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        
+        var formData = new FormData(form);
+        fetch(form.action, {
+            method: 'POST',
+            body: formData
+        }).then(function(response) {
+            return response.text();
+        }).then(function(html) {
+            document.documentElement.innerHTML = html;
+        }).catch(function(err) {
+            alert('提交失败: ' + err);
+            submitBtn.disabled = false;
+        });
+    });
+});
+</script>
+{% endblock %}
